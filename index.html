@@ -160,7 +160,7 @@
         .btn-clear { background: #555; }
         #status { color: #b71c1c; font-weight: bold; font-size: 11px; }
 
-        /* Barra de Atalhos */
+        /* Barra de Botões de Filtro (não abrem outra aba) */
         .fav-bar {
             display: flex;
             flex-wrap: wrap;
@@ -170,15 +170,27 @@
         }
         .fav-link {
             background: #eee;
-            padding: 5px 7px;
+            padding: 6px 8px;
             text-decoration: none;
             color: #000;
             border: 1px solid #000;
             font-size: 11px;
             font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
         }
-        .fav-link.rss-btn { background: #2196F3; color: #fff; border-color: #0b7dda; }
-        .fav-link.inoreader-btn { background: #0077cc; color: #fff; border-color: #005fa3; }
+        .fav-link.active {
+            background: #000;
+            color: #fff;
+        }
+        .fav-link.rn-btn {
+            border-color: #0d47a1;
+            color: #0d47a1;
+        }
+        .fav-link.rn-btn.active {
+            background: #0d47a1;
+            color: #fff;
+        }
 
         /* Cartões de Notícias */
         .card {
@@ -239,6 +251,16 @@
             font-size: 11px;
         }
 
+        .empty-msg {
+            border: 2px dashed #000;
+            padding: 15px;
+            text-align: center;
+            font-size: 13px;
+            font-weight: bold;
+            background: #f9f9f9;
+            margin-top: 10px;
+        }
+
         .card.read { opacity: 0.4; background: #f4f4f4; border-color: #777; box-shadow: 1px 1px 0px #777; }
         .card.read .source { background: #777; }
         .hide-read .card.read { display: none !important; }
@@ -270,12 +292,12 @@
             <input type="text" id="search-input" placeholder="🔍 Pesquisar manchetes..." onkeyup="applyFilters()">
 
             <div class="filters-row">
-                <select id="groupFilter" onchange="applyFilters()">
+                <select id="groupFilter" onchange="syncFromSelects()">
                     <option value="ALL">Todas as Fontes</option>
                     <option value="RN">📍 Rio Grande do Norte (RN)</option>
                     <option value="NAC">🇧🇷 Brasil / Nacionais</option>
                 </select>
-                <select id="sourceFilter" onchange="applyFilters()">
+                <select id="sourceFilter" onchange="syncFromSelects()">
                     <option value="ALL">Todos os Portais</option>
                 </select>
             </div>
@@ -288,33 +310,32 @@
             </div>
         </div>
 
-        <div class="fav-bar">
-            <a href="https://www.inoreader.com/all_articles" class="fav-link inoreader-btn">🌐 INOREADER</a>
-            <a href="https://unpleasant-fuchsia-ycwdnwh6.edgeone.dev/" class="fav-link rss-btn">🩺 MANCHETES RSS</a>
-            <a href="https://awful-chocolate-9mmmwgrk.edgeone.dev/" class="fav-link rss-btn">📍 LOCAIS</a>
-            <a href="https://g1.globo.com/ultimas-noticias/" class="fav-link">G1</a>
-            <a href="https://www.cnnbrasil.com.br/ultimas-noticias/" class="fav-link">CNN</a>
-            <a href="https://www1.folha.uol.com.br/ultimas-noticias/" class="fav-link">FOLHA</a>
-            <a href="https://noticias.uol.com.br/ultimas/" class="fav-link">UOL</a>
-            <a href="https://sbtnews.sbt.com.br/" class="fav-link">SBT</a>
-            <a href="https://www.estadao.com.br/ultimas/" class="fav-link">ESTADÃO</a>
-            <a href="https://bandnewstv.uol.com.br/" class="fav-link">BANDNEWS</a>
-            <a href="https://noticias.r7.com/" class="fav-link">R7</a>
-            <a href="https://www.correiobraziliense.com.br/" class="fav-link">CB</a>
-            <a href="https://veja.abril.com.br/" class="fav-link">VEJA</a>
-            <a href="https://istoe.com.br/" class="fav-link">ISTOÉ</a>
-            <a href="https://www.poder360.com.br/poder-hoje/" class="fav-link">PODER 360</a>
-            <a href="https://tribunadonorte.com.br/" class="fav-link">TN</a>
-            <a href="https://agorarn.com.br/" class="fav-link">AGORA RN</a>
-            <a href="https://www.blogdobg.com.br/" class="fav-link">BG</a>
-            <a href="https://robsonpiresxerife.com/" class="fav-link">RP</a>
-            <a href="https://patu-emfoco.blogspot.com/" class="fav-link">PATU</a>
-            <a href="https://politicapauferrense.blogspot.com/" class="fav-link">POL PDF</a>
-            <a href="https://rnpoliticaemdia2012.blogspot.com/" class="fav-link">RN POLÍTICA</a>
-            <a href="https://www.jornalfolharegional.com.br/" class="fav-link">FOLHA REG</a>
-            <a href="https://passandonahora.com.br/" class="fav-link">PASSANDO HORA</a>
-            <a href="https://diariodorn.com.br/" class="fav-link">DIÁRIO RN</a>
-            <a href="https://www.bnewsnatal.com.br/" class="fav-link">BNEWS NATAL</a>
+        <!-- Botões que filtram as manchetes embaixo na mesma tela -->
+        <div class="fav-bar" id="favBar">
+            <button type="button" class="fav-link active" data-id="ALL" onclick="filtrarPortal('ALL', 'ALL')">TODAS</button>
+            <button type="button" class="fav-link rn-btn" data-id="GROUP_RN" onclick="filtrarPortal('ALL', 'RN')">📍 SÓ RN</button>
+            <button type="button" class="fav-link" data-id="g1" onclick="filtrarPortal('g1', 'ALL')">G1</button>
+            <button type="button" class="fav-link" data-id="cnn" onclick="filtrarPortal('cnn', 'ALL')">CNN</button>
+            <button type="button" class="fav-link" data-id="folha" onclick="filtrarPortal('folha', 'ALL')">FOLHA</button>
+            <button type="button" class="fav-link" data-id="uol" onclick="filtrarPortal('uol', 'ALL')">UOL</button>
+            <button type="button" class="fav-link" data-id="sbt" onclick="filtrarPortal('sbt', 'ALL')">SBT</button>
+            <button type="button" class="fav-link" data-id="estadao" onclick="filtrarPortal('estadao', 'ALL')">ESTADÃO</button>
+            <button type="button" class="fav-link" data-id="correio" onclick="filtrarPortal('correio', 'ALL')">CB</button>
+            <button type="button" class="fav-link" data-id="veja" onclick="filtrarPortal('veja', 'ALL')">VEJA</button>
+            <button type="button" class="fav-link" data-id="istoe" onclick="filtrarPortal('istoe', 'ALL')">ISTOÉ</button>
+            <button type="button" class="fav-link" data-id="poder360" onclick="filtrarPortal('poder360', 'ALL')">PODER 360</button>
+            <button type="button" class="fav-link rn-btn" data-id="tribuna" onclick="filtrarPortal('tribuna', 'ALL')">TN</button>
+            <button type="button" class="fav-link rn-btn" data-id="agorarn" onclick="filtrarPortal('agorarn', 'ALL')">AGORA RN</button>
+            <button type="button" class="fav-link rn-btn" data-id="blogdobg" onclick="filtrarPortal('blogdobg', 'ALL')">BG</button>
+            <button type="button" class="fav-link rn-btn" data-id="robson" onclick="filtrarPortal('robson', 'ALL')">RP</button>
+            <button type="button" class="fav-link rn-btn" data-id="patu" onclick="filtrarPortal('patu', 'ALL')">PATU</button>
+            <button type="button" class="fav-link rn-btn" data-id="polpdf" onclick="filtrarPortal('polpdf', 'ALL')">POL PDF</button>
+            <button type="button" class="fav-link rn-btn" data-id="rnpolitica" onclick="filtrarPortal('rnpolitica', 'ALL')">RN POLÍTICA</button>
+            <button type="button" class="fav-link rn-btn" data-id="folhareg" onclick="filtrarPortal('folhareg', 'ALL')">FOLHA REG</button>
+            <button type="button" class="fav-link rn-btn" data-id="passando" onclick="filtrarPortal('passando', 'ALL')">PASSANDO HORA</button>
+            <button type="button" class="fav-link rn-btn" data-id="diariorn" onclick="filtrarPortal('diariorn', 'ALL')">DIÁRIO RN</button>
+            <button type="button" class="fav-link rn-btn" data-id="bnews" onclick="filtrarPortal('bnews', 'ALL')">BNEWS NATAL</button>
+            <button type="button" class="fav-link rn-btn" data-id="saibamais" onclick="filtrarPortal('saibamais', 'ALL')">SAIBA MAIS</button>
         </div>
 
         <div id="news-container"></div>
@@ -362,6 +383,34 @@
             opt.textContent = s.name;
             sourceSelect.appendChild(opt);
         });
+
+        // Nova função para os botões filtrarem as manchetes ali mesmo embaixo
+        function filtrarPortal(sourceId, groupVal) {
+            document.getElementById("sourceFilter").value = sourceId;
+            document.getElementById("groupFilter").value = groupVal;
+            atualizarBotaoAtivo(sourceId, groupVal);
+            applyFilters();
+        }
+
+        function syncFromSelects() {
+            const sourceId = document.getElementById("sourceFilter").value;
+            const groupVal = document.getElementById("groupFilter").value;
+            atualizarBotaoAtivo(sourceId, groupVal);
+            applyFilters();
+        }
+
+        function atualizarBotaoAtivo(sourceId, groupVal) {
+            document.querySelectorAll('#favBar .fav-link').forEach(btn => {
+                btn.classList.remove('active');
+                if (sourceId === 'ALL' && groupVal === 'ALL' && btn.dataset.id === 'ALL') {
+                    btn.classList.add('active');
+                } else if (sourceId === 'ALL' && groupVal === 'RN' && btn.dataset.id === 'GROUP_RN') {
+                    btn.classList.add('active');
+                } else if (btn.dataset.id === sourceId && sourceId !== 'ALL') {
+                    btn.classList.add('active');
+                }
+            });
+        }
 
         function toggleTicker() {
             const bar = document.getElementById("tickerBar");
@@ -468,7 +517,7 @@
                     const res = await fetch(reqUrl);
                     const data = await res.json();
                     if (data.status === "ok" && Array.isArray(data.items)) {
-                        data.items.slice(0, 2).forEach(item => {
+                        data.items.slice(0, 3).forEach(item => {
                             results.push({
                                 id: makeId(item.link),
                                 sourceId: src.id,
@@ -597,12 +646,25 @@
             const groupVal = document.getElementById('groupFilter').value;
             const sourceVal = document.getElementById('sourceFilter').value;
 
+            let visiveis = 0;
             document.querySelectorAll('.card').forEach(card => {
                 const matchText = card.innerText.toLowerCase().includes(query);
                 const matchGroup = (groupVal === 'ALL' || card.dataset.group === groupVal);
                 const matchSource = (sourceVal === 'ALL' || card.dataset.source === sourceVal);
-                card.classList.toggle('hidden', !(matchText && matchGroup && matchSource));
+                const esconder = !(matchText && matchGroup && matchSource);
+                card.classList.toggle('hidden', esconder);
+                if (!esconder && (!hideRead || !card.classList.contains('read'))) visiveis++;
             });
+
+            const antigo = document.getElementById('empty-filter-msg');
+            if (antigo) antigo.remove();
+            if (combinedArticles.length > 0 && visiveis === 0) {
+                const msg = document.createElement('div');
+                msg.id = 'empty-filter-msg';
+                msg.className = 'empty-msg';
+                msg.innerText = 'Nenhuma manchete não lida encontrada para este filtro.';
+                document.getElementById('news-container').appendChild(msg);
+            }
         }
 
         function clearHistory() {
