@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jornal Digital Completo — RSS + Manchetes</title>
+    <style>
+        :root { --primary: #000; --bg: #fff; }
+        * { box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 0; background: var(--bg); color: #000; }
+
+        /* Letreiro Superior */
+        .ticker-bar {
+            background: #000;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            height: 36px;
+            overflow: hidden;
+            border-bottom: 3px solid #d32f2f;
+        }
+        .ticker-label {
+            background: #d32f2f;
+            color: #fff;
+            font-weight: 800;
+            font-size: 11px;
+            padding: 0 10px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            z-index: 2;
+        }
+        .ticker-track-wrap {
+            flex: 1;
+            overflow: hidden;
+            height: 100%;
+            display: flex;
+            align-items: center;
+        }
+        .ticker-track {
+            display: inline-flex;
+            white-space: nowrap;
+            animation: marquee 160s linear infinite;
+        }
+        .ticker-bar:hover .ticker-track,
+        .ticker-bar.paused .ticker-track {
+            animation-play-state: paused;
+        }
+        .ticker-item {
+            color: #fff;
+            text-decoration: none;
+            font-size: 13px;
+            margin-right: 45px;
+        }
+        .ticker-item span {
+            color: #ff8a80;
+            font-weight: 700;
+            margin-right: 6px;
+        }
+        .ticker-btn {
+            background: #222;
+            color: #fff;
+            border: none;
+            border-left: 1px solid #444;
+            height: 100%;
+            padding: 0 12px;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        @keyframes marquee {
+            0%   { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .container { padding: 10px; max-width: 900px; margin: 0 auto; }
+
+        /* Cabeçalho Fixo */
+        .header {
+            border-bottom: 4px solid #000;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+            position: sticky;
+            top: 0;
+            background: #fff;
+            z-index: 100;
+        }
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .top-actions {
+            display: flex;
+            gap: 5px;
+        }
+        .btn-top {
+            background: #000;
+            color: #fff;
+            padding: 7px 10px;
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 11px;
+            border: 1px solid #000;
+            cursor: pointer;
+            display: inline-block;
+            position: relative;
+            z-index: 10;
+        }
+        .btn-top.ino {
+            background: #0077cc;
+            border-color: #0077cc;
+        }
+
+        #search-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #000;
+            font-size: 14px;
+            margin: 8px 0;
+            outline: none;
+            background: #fff;
+            color: #000;
+        }
+
+        .filters-row {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 6px;
+            flex-wrap: wrap;
+        }
+        select {
+            flex: 1;
+            min-width: 120px;
+            padding: 6px 8px;
+            border: 2px solid #000;
+            background: #fff;
+            color: #000;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+        .btn {
+            background: #000;
+            color: #fff;
+            border: none;
+            padding: 6px 10px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .btn-clear { background: #555; }
+        #status { color: #b71c1c; font-weight: bold; font-size: 11px; }
+
+        /* Barra de Atalhos */
+        .fav-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 15px;
+            margin-top: 8px;
+        }
+        .fav-link {
+            background: #eee;
+            padding: 5px 7px;
+            text-decoration: none;
+            color: #000;
+            border: 1px solid #000;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .fav-link.rss-btn { background: #2196F3; color: #fff; border-color: #0b7dda; }
+        .fav-link.inoreader-btn { background: #0077cc; color: #fff; border-color: #005fa3; }
+
+        /* Cartões de Notícias */
+        .card {
+            border: 2px solid #000;
+            margin-bottom: 12px;
+            padding: 10px;
+            box-shadow: 3px 3px 0px #000;
+            background: #fff;
+        }
+        .card img {
+            width: 100%;
+            height: auto;
+            max-height: 170px;
+            object-fit: cover;
+            display: block;
+            margin-bottom: 6px;
+            border: 1px solid #000;
+        }
+        .meta-line {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 5px;
+        }
+        .source {
+            background: #000;
+            color: #fff;
+            padding: 2px 6px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .source.rn { background: #0d47a1; }
+        .badge-trad {
+            background: #1b5e20;
+            color: #fff;
+            padding: 2px 5px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        .date { font-size: 11px; color: #444; font-weight: 600; }
+
+        h3 { margin: 5px 0; font-size: 16px; line-height: 1.25; }
+        .title-link { color: #000; text-decoration: none; cursor: pointer; display: block; }
+        .title-link:hover { text-decoration: underline; }
+
+        .btn-read {
+            display: block;
+            width: 100%;
+            border: 2px solid #000;
+            padding: 7px;
+            font-weight: bold;
+            margin-top: 8px;
+            background: #f5f5f5;
+            color: #000;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .card.read { opacity: 0.4; background: #f4f4f4; border-color: #777; box-shadow: 1px 1px 0px #777; }
+        .card.read .source { background: #777; }
+        .hide-read .card.read { display: none !important; }
+        .card.hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div class="ticker-bar" id="tickerBar">
+        <div class="ticker-label">ÚLTIMAS</div>
+        <div class="ticker-track-wrap">
+            <div class="ticker-track" id="tickerTrack">
+                <span class="ticker-item">Carregando manchetes...</span>
+            </div>
+        </div>
+        <button class="ticker-btn" id="pauseBtn" onclick="toggleTicker()">⏸</button>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <div class="top-row">
+                <h1 style="margin:0; font-size: 19px;">JORNAL DIGITAL</h1>
+                <div class="top-actions">
+                    <a href="https://www.inoreader.com/all_articles" class="btn-top ino" rel="noopener">🌐 INOREADER</a>
+                    <a href="intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=com.dk.newsfeed;end" class="btn-top">📰 NEWS FEED</a>
+                </div>
+            </div>
+
+            <input type="text" id="search-input" placeholder="🔍 Pesquisar manchetes..." onkeyup="applyFilters()">
+
+            <div class="filters-row">
+                <select id="groupFilter" onchange="applyFilters()">
+                    <option value="ALL">Todas as Fontes</option>
+                    <option value="RN">📍 Rio Grande do Norte (RN)</option>
+                    <option value="NAC">🇧🇷 Brasil / Nacionais</option>
+                </select>
+                <select id="sourceFilter" onchange="applyFilters()">
+                    <option value="ALL">Todos os Portais</option>
+                </select>
+            </div>
+
+            <div class="controls">
+                <button class="btn" onclick="loadAllNews()">🔄 ATUALIZAR</button>
+                <button class="btn" onclick="toggleReadVisibility()" id="btn-toggle">Esconder Lidas</button>
+                <button class="btn btn-clear" onclick="clearHistory()">Limpar Lidas</button>
+                <div id="status">Iniciando...</div>
+            </div>
+        </div>
+
+        <div class="fav-bar">
+            <a href="https://www.inoreader.com/all_articles" class="fav-link inoreader-btn">🌐 INOREADER</a>
+            <a href="https://unpleasant-fuchsia-ycwdnwh6.edgeone.dev/" class="fav-link rss-btn">🩺 MANCHETES RSS</a>
+            <a href="https://awful-chocolate-9mmmwgrk.edgeone.dev/" class="fav-link rss-btn">📍 LOCAIS</a>
+            <a href="https://g1.globo.com/ultimas-noticias/" class="fav-link">G1</a>
+            <a href="https://www.cnnbrasil.com.br/ultimas-noticias/" class="fav-link">CNN</a>
+            <a href="https://www1.folha.uol.com.br/ultimas-noticias/" class="fav-link">FOLHA</a>
+            <a href="https://noticias.uol.com.br/ultimas/" class="fav-link">UOL</a>
+            <a href="https://sbtnews.sbt.com.br/" class="fav-link">SBT</a>
+            <a href="https://www.estadao.com.br/ultimas/" class="fav-link">ESTADÃO</a>
+            <a href="https://bandnewstv.uol.com.br/" class="fav-link">BANDNEWS</a>
+            <a href="https://noticias.r7.com/" class="fav-link">R7</a>
+            <a href="https://www.correiobraziliense.com.br/" class="fav-link">CB</a>
+            <a href="https://veja.abril.com.br/" class="fav-link">VEJA</a>
+            <a href="https://istoe.com.br/" class="fav-link">ISTOÉ</a>
+            <a href="https://www.poder360.com.br/poder-hoje/" class="fav-link">PODER 360</a>
+            <a href="https://tribunadonorte.com.br/" class="fav-link">TN</a>
+            <a href="https://agorarn.com.br/" class="fav-link">AGORA RN</a>
+            <a href="https://www.blogdobg.com.br/" class="fav-link">BG</a>
+            <a href="https://robsonpiresxerife.com/" class="fav-link">RP</a>
+            <a href="https://patu-emfoco.blogspot.com/" class="fav-link">PATU</a>
+            <a href="https://politicapauferrense.blogspot.com/" class="fav-link">POL PDF</a>
+            <a href="https://rnpoliticaemdia2012.blogspot.com/" class="fav-link">RN POLÍTICA</a>
+            <a href="https://www.jornalfolharegional.com.br/" class="fav-link">FOLHA REG</a>
+            <a href="https://passandonahora.com.br/" class="fav-link">PASSANDO HORA</a>
+            <a href="https://diariodorn.com.br/" class="fav-link">DIÁRIO RN</a>
+            <a href="https://www.bnewsnatal.com.br/" class="fav-link">BNEWS NATAL</a>
+        </div>
+
+        <div id="news-container"></div>
+    </div>
+
+    <script>
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwus6PhzJsu6Sl00kbwUnfInlJYlNpUmZwTd5fUtgNGB-W2cleT_EM9CTaxSjQUgYWVog/exec";
+
+        const ALL_SOURCES = [
+            // Nacionais
+            { id: "g1", name: "G1 Notícias", group: "NAC", domain: "g1.globo.com", rss: "https://g1.globo.com/dynamo/rss2.xml" },
+            { id: "cnn", name: "CNN Brasil", group: "NAC", domain: "cnnbrasil.com.br", rss: "https://www.cnnbrasil.com.br/feed/" },
+            { id: "folha", name: "Folha de S.Paulo", group: "NAC", domain: "folha.uol.com.br", rss: "https://feeds.folha.uol.com.br/emcimadahora/rss091.xml" },
+            { id: "uol", name: "UOL Notícias", group: "NAC", domain: "noticias.uol.com.br", rss: "https://rss.uol.com.br/feed/noticias.xml" },
+            { id: "sbt", name: "SBT News", group: "NAC", domain: "sbtnews.sbt.com.br", rss: "https://sbtnews.sbt.com.br/rss" },
+            { id: "correio", name: "Correio Braziliense", group: "NAC", domain: "correiobraziliense.com.br", rss: "https://www.correiobraziliense.com.br/rss/ultimas-noticias/rss.xml" },
+            { id: "istoe", name: "IstoÉ", group: "NAC", domain: "istoe.com.br", rss: "https://istoe.com.br/feed/" },
+            { id: "veja", name: "Veja", group: "NAC", domain: "veja.abril.com.br", rss: "https://veja.abril.com.br/feed" },
+            { id: "estadao", name: "Estadão", group: "NAC", domain: "estadao.com.br", rss: "" },
+            { id: "poder360", name: "Poder360", group: "NAC", domain: "poder360.com.br", rss: "" },
+
+            // Rio Grande do Norte (RN)
+            { id: "tribuna", name: "Tribuna do Norte", group: "RN", domain: "tribunadonorte.com.br", rss: "https://tribunadonorte.com.br/feed/" },
+            { id: "agorarn", name: "Agora RN", group: "RN", domain: "agorarn.com.br", rss: "https://agorarn.com.br/feed/" },
+            { id: "blogdobg", name: "Blog do BG", group: "RN", domain: "blogdobg.com.br", rss: "https://www.blogdobg.com.br/feed/" },
+            { id: "robson", name: "Robson Pires", group: "RN", domain: "robsonpiresxerife.com", rss: "https://robsonpiresxerife.com/feed/" },
+            { id: "patu", name: "Patu em Foco", group: "RN", domain: "patu-emfoco.blogspot.com", rss: "https://patu-emfoco.blogspot.com/feeds/posts/default" },
+            { id: "polpdf", name: "Política Pauferrense", group: "RN", domain: "politicapauferrense.blogspot.com", rss: "https://politicapauferrense.blogspot.com/feeds/posts/default" },
+            { id: "rnpolitica", name: "RN Política em Dia", group: "RN", domain: "rnpoliticaemdia2012.blogspot.com", rss: "https://feeds.feedburner.com/RnPoliticaEmDia2012" },
+            { id: "folhareg", name: "Jornal Folha Regional", group: "RN", domain: "jornalfolharegional.com.br", rss: "https://www.jornalfolharegional.com.br/feed/" },
+            { id: "passando", name: "Passando na Hora", group: "RN", domain: "passandonahora.com.br", rss: "https://passandonahora.com.br/feed/" },
+            { id: "diariorn", name: "Portal Diário do RN", group: "RN", domain: "diariodorn.com.br", rss: "https://diariodorn.com.br/feed/" },
+            { id: "bnews", name: "BNews Natal", group: "RN", domain: "bnewsnatal.com.br", rss: "https://www.bnewsnatal.com.br/feed/" },
+            { id: "saibamais", name: "Saiba Mais RN", group: "RN", domain: "saibamais.jor.br", rss: "" }
+        ];
+
+        let hideRead = true;
+        let readArticles = JSON.parse(localStorage.getItem('readArticles')) || [];
+        let combinedArticles = [];
+
+        const sourceSelect = document.getElementById("sourceFilter");
+        ALL_SOURCES.forEach(s => {
+            const opt = document.createElement("option");
+            opt.value = s.id;
+            opt.textContent = s.name;
+            sourceSelect.appendChild(opt);
+        });
+
+        function toggleTicker() {
+            const bar = document.getElementById("tickerBar");
+            const btn = document.getElementById("pauseBtn");
+            bar.classList.toggle("paused");
+            btn.textContent = bar.classList.contains("paused") ? "▶" : "⏸";
+        }
+
+        function decodeHTML(html) {
+            const txt = document.createElement("textarea");
+            txt.innerHTML = html;
+            return txt.value;
+        }
+
+        function makeId(link) {
+            try {
+                return btoa(unescape(encodeURIComponent(link))).slice(0, 48);
+            } catch (e) {
+                return link.replace(/[^a-zA-Z0-9]/g, '').slice(-32);
+            }
+        }
+
+        function looksEnglish(text) {
+            const enWords = /\b(the|and|with|from|after|over|says|new|for|into|against|amid|how|why|what|world|report|breaking|update|live)\b/i;
+            const ptChars = /[ãõçáéíóúâêôà]/i;
+            return !ptChars.test(text) && enWords.test(text);
+        }
+
+        async function translateIfEnglish(text) {
+            if (!looksEnglish(text)) return { title: text, translated: false };
+            try {
+                const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=pt&dt=t&q=${encodeURIComponent(text)}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                return { title: data[0].map(p => p[0]).join("") || text, translated: true };
+            } catch (e) {
+                return { title: text, translated: false };
+            }
+        }
+
+        function detectSourceFromTitle(rawTitle, defaultGroup) {
+            const match = rawTitle.match(/\s-\s([^-]+)$/);
+            const publisher = match ? match[1].trim() : "";
+            const cleanTitle = match ? rawTitle.replace(/\s-\s[^-]+$/, "").trim() : rawTitle.trim();
+
+            const found = ALL_SOURCES.find(s =>
+                publisher.toLowerCase().includes(s.name.toLowerCase().split(" ")[0]) ||
+                s.name.toLowerCase().includes(publisher.toLowerCase())
+            );
+
+            return {
+                cleanTitle: decodeHTML(cleanTitle),
+                sourceId: found ? found.id : "outros",
+                sourceName: found ? found.name : (publisher || (defaultGroup === "RN" ? "RN" : "Brasil")),
+                group: found ? found.group : defaultGroup
+            };
+        }
+
+        async function fetchFromAppsScript() {
+            if (!APPS_SCRIPT_URL) return [];
+            const queries = [
+                { q: "site:g1.globo.com OR site:cnnbrasil.com.br OR site:folha.uol.com.br OR site:noticias.uol.com.br", group: "NAC" },
+                { q: "site:sbtnews.sbt.com.br OR site:istoe.com.br OR site:correiobraziliense.com.br OR site:estadao.com.br OR site:veja.abril.com.br OR site:poder360.com.br", group: "NAC" },
+                { q: "site:tribunadonorte.com.br OR site:agorarn.com.br OR site:blogdobg.com.br OR site:robsonpiresxerife.com OR site:patu-emfoco.blogspot.com", group: "RN" },
+                { q: "site:politicapauferrense.blogspot.com OR site:rnpoliticaemdia2012.blogspot.com OR site:jornalfolharegional.com.br OR site:passandonahora.com.br OR site:diariodorn.com.br OR site:bnewsnatal.com.br OR site:saibamais.jor.br", group: "RN" }
+            ];
+
+            const results = [];
+            await Promise.all(queries.map(async qObj => {
+                try {
+                    const res = await fetch(`${APPS_SCRIPT_URL}?q=${encodeURIComponent(qObj.q)}`);
+                    const items = await res.json();
+                    if (Array.isArray(items)) {
+                        for (const item of items.slice(0, 12)) {
+                            const meta = detectSourceFromTitle(item.title, qObj.group);
+                            const tr = await translateIfEnglish(meta.cleanTitle);
+                            results.push({
+                                id: makeId(item.link),
+                                sourceId: meta.sourceId,
+                                sourceName: meta.sourceName,
+                                group: meta.group,
+                                title: tr.title,
+                                translated: tr.translated,
+                                link: item.link,
+                                img: "",
+                                date: new Date(item.pubDate)
+                            });
+                        }
+                    }
+                } catch (e) {
+                    console.warn("Falha parcial Apps Script:", e);
+                }
+            }));
+            return results;
+        }
+
+        async function fetchFromDirectRSS() {
+            const rssSources = ALL_SOURCES.filter(s => s.rss);
+            const results = [];
+
+            await Promise.all(rssSources.map(async src => {
+                try {
+                    const reqUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.rss)}`;
+                    const res = await fetch(reqUrl);
+                    const data = await res.json();
+                    if (data.status === "ok" && Array.isArray(data.items)) {
+                        data.items.slice(0, 2).forEach(item => {
+                            results.push({
+                                id: makeId(item.link),
+                                sourceId: src.id,
+                                sourceName: src.name,
+                                group: src.group,
+                                title: decodeHTML(item.title),
+                                translated: false,
+                                link: item.link,
+                                img: item.thumbnail || item.enclosure?.link || "",
+                                date: new Date(item.pubDate.replace(" ", "T") + "Z")
+                            });
+                        });
+                    }
+                } catch (e) {}
+            }));
+            return results;
+        }
+
+        async function loadAllNews() {
+            const status = document.getElementById("status");
+            status.innerText = "Buscando...";
+
+            const [scriptItems, rssItems] = await Promise.all([
+                fetchFromAppsScript(),
+                fetchFromDirectRSS()
+            ]);
+
+            const map = new Map();
+            [...rssItems, ...scriptItems].forEach(art => {
+                if (!art.title || isNaN(art.date)) return;
+                const key = art.title.toLowerCase().slice(0, 55);
+                if (!map.has(key) || (!map.get(key).img && art.img)) {
+                    map.set(key, art);
+                }
+            });
+
+            combinedArticles = Array.from(map.values()).sort((a, b) => b.date - a.date);
+
+            renderTicker();
+            renderCards();
+
+            status.innerText = combinedArticles.length
+                ? `${combinedArticles.length} notícias • ${new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'})}`
+                : "Sem conexão no momento.";
+        }
+
+        function renderTicker() {
+            const track = document.getElementById("tickerTrack");
+            const top = combinedArticles.slice(0, 18);
+            if (!top.length) {
+                track.innerHTML = `<span class="ticker-item">Aguardando manchetes...</span>`;
+                return;
+            }
+            const html = top.map(a =>
+                `<a class="ticker-item" href="${a.link}"><span>[${a.sourceName}]</span>${a.title}</a>`
+            ).join("");
+            track.innerHTML = html + html;
+        }
+
+        function formatRelativeTime(dateObj) {
+            const diffMin = Math.floor((Date.now() - dateObj.getTime()) / 60000);
+            const hora = dateObj.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+            if (diffMin < 1) return `${hora} (agora)`;
+            if (diffMin < 60) return `${hora} (há ${diffMin} min)`;
+            const diffH = Math.floor(diffMin / 60);
+            if (diffH < 24) return `${hora} (há ${diffH}h)`;
+            return `${dateObj.toLocaleDateString('pt-BR', {day:'2-digit', month:'2-digit'})} ${hora}`;
+        }
+
+        function renderCards() {
+            const container = document.getElementById("news-container");
+            container.innerHTML = "";
+
+            combinedArticles.forEach(item => {
+                const isRead = readArticles.includes(item.id);
+                const div = document.createElement("div");
+                div.className = `card ${isRead ? 'read' : ''}`;
+                div.id = `card-${item.id}`;
+                div.dataset.group = item.group;
+                div.dataset.source = item.sourceId;
+
+                div.innerHTML = `
+                    ${item.img ? `<img src="${item.img}" loading="lazy" onerror="this.style.display='none'">` : ''}
+                    <div class="meta-line">
+                        <span class="source ${item.group === 'RN' ? 'rn' : ''}">${item.sourceName}</span>
+                        ${item.translated ? '<span class="badge-trad">TRADUZIDO</span>' : ''}
+                        <span class="date">• ${formatRelativeTime(item.date)}</span>
+                    </div>
+                    <h3>
+                        <a class="title-link" href="javascript:void(0)" onclick="openNews('${item.link}', '${item.id}')">${item.title}</a>
+                    </h3>
+                    <button class="btn-read" onclick="markAsRead('${item.id}')">✓ APAGAR / MARCAR COMO LIDA</button>
+                `;
+                container.appendChild(div);
+            });
+
+            applyFilters();
+        }
+
+        function openNews(url, id) {
+            markAsRead(id);
+            window.location.href = url;
+        }
+
+        function markAsRead(id) {
+            if (!readArticles.includes(id)) {
+                readArticles.push(id);
+                localStorage.setItem('readArticles', JSON.stringify(readArticles));
+                const el = document.getElementById(`card-${id}`);
+                if (el) el.classList.add('read');
+                setTimeout(applyFilters, 250);
+            }
+        }
+
+        function toggleReadVisibility() {
+            hideRead = !hideRead;
+            document.getElementById('btn-toggle').innerText = hideRead ? 'Mostrar Lidas' : 'Esconder Lidas';
+            applyFilters();
+        }
+
+        function applyFilters() {
+            if (hideRead) document.body.classList.add('hide-read');
+            else document.body.classList.remove('hide-read');
+
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const groupVal = document.getElementById('groupFilter').value;
+            const sourceVal = document.getElementById('sourceFilter').value;
+
+            document.querySelectorAll('.card').forEach(card => {
+                const matchText = card.innerText.toLowerCase().includes(query);
+                const matchGroup = (groupVal === 'ALL' || card.dataset.group === groupVal);
+                const matchSource = (sourceVal === 'ALL' || card.dataset.source === sourceVal);
+                card.classList.toggle('hidden', !(matchText && matchGroup && matchSource));
+            });
+        }
+
+        function clearHistory() {
+            if (confirm("Deseja restaurar todas as notícias marcadas como lidas?")) {
+                localStorage.removeItem('readArticles');
+                readArticles = [];
+                renderCards();
+            }
+        }
+
+        loadAllNews();
+        setInterval(loadAllNews, 10 * 60 * 1000);
+    </script>
+</body>
+</html>
